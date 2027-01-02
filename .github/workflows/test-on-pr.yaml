@@ -1,3 +1,4 @@
+# Runs on every pull request.
 name: Test
 
 on:
