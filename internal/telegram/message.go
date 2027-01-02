@@ -4,6 +4,8 @@ import (
 	"regexp"
 )
 
+const maxMessageLength = 4096
+
 var regexNeedEscape = regexp.MustCompile(`[\*\[\]\(\)\~\>\#\+\-\=\|\{\}\.\!]`)
 
 type sendMessageRequest struct {
@@ -24,11 +26,15 @@ func newSendMessageRequest(chatID, text string) sendMessageRequest {
 }
 
 // truncateLargeMessage truncates msg if it is too long. Telegram Bot API
-// supports up to 4096 characters.
+// supports up to 4096 characters, counted in Unicode code points.
 // https://core.telegram.org/bots/api#sendmessage
 func truncateLargeMessage(msg string) string {
-	if len(msg) > 4096 {
-		return msg[:4096]
+	count := 0
+	for i := range msg {
+		if count == maxMessageLength {
+			return msg[:i]
+		}
+		count++
 	}
 	return msg
 }
