@@ -1,5 +1,7 @@
 package discord
 
+import "unicode/utf8"
+
 type webhookRequest struct {
 	Content string `json:"content"`
 }
@@ -18,10 +20,8 @@ func splitMessage(msg string) []string {
 			break
 		}
 
-		chunk := msg[:maxMessageLength]
-		splitAt := maxMessageLength
-
-		if idx := lastIndexNewline(chunk); idx > 0 {
+		splitAt := lastRuneBoundary(msg, maxMessageLength)
+		if idx := lastIndexNewline(msg[:splitAt]); idx > 0 {
 			splitAt = idx + 1
 		}
 
@@ -30,6 +30,18 @@ func splitMessage(msg string) []string {
 	}
 
 	return chunks
+}
+
+// lastRuneBoundary returns the largest index up to limit where s can be cut
+// without breaking a UTF-8 character, or limit itself if s is not valid UTF-8
+// there. limit must be less than len(s).
+func lastRuneBoundary(s string, limit int) int {
+	for i := limit; i > 0 && i > limit-utf8.UTFMax; i-- {
+		if utf8.RuneStart(s[i]) {
+			return i
+		}
+	}
+	return limit
 }
 
 func lastIndexNewline(s string) int {
