@@ -8,6 +8,6 @@ import (
 
 func TestFailsInGitHubActions(t *testing.T) {
 	if _, ok := os.LookupEnv("GITHUB_ACTIONS"); ok {
-		t.Fatal("intentional failure: this runs in CI")
+		t.Fatal("cidrill: intentional failure: this runs in CI")
 	}
 }
