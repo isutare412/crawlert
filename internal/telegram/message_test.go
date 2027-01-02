@@ -1,6 +1,7 @@
 package telegram
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -47,6 +48,56 @@ func Test_escapeForMarkdown(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := escapeForMarkdown(tt.args.s)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func Test_truncateLargeMessage(t *testing.T) {
+	tests := []struct {
+		name string
+		msg  string
+		want string
+	}{
+		{
+			name: "short_message",
+			msg:  "안녕하세요",
+			want: "안녕하세요",
+		},
+		{
+			name: "ascii_at_limit",
+			msg:  strings.Repeat("a", 4096),
+			want: strings.Repeat("a", 4096),
+		},
+		{
+			name: "ascii_over_limit",
+			msg:  strings.Repeat("a", 4097),
+			want: strings.Repeat("a", 4096),
+		},
+		{
+			name: "hangul_at_limit",
+			msg:  strings.Repeat("가", 4096),
+			want: strings.Repeat("가", 4096),
+		},
+		{
+			name: "hangul_over_limit",
+			msg:  strings.Repeat("가", 4097),
+			want: strings.Repeat("가", 4096),
+		},
+		{
+			name: "emoji_at_limit",
+			msg:  strings.Repeat("가", 4095) + "🛎",
+			want: strings.Repeat("가", 4095) + "🛎",
+		},
+		{
+			name: "mixed_over_limit",
+			msg:  "a" + strings.Repeat("가", 4094) + "🛎" + "나",
+			want: "a" + strings.Repeat("가", 4094) + "🛎",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := truncateLargeMessage(tt.msg)
 			assert.Equal(t, tt.want, got)
 		})
 	}
